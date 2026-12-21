@@ -1,0 +1,46 @@
+name: RFID Phase 1 cloud PoC
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - poc/cloud-phase1-rfid-20261221
+    paths:
+      - .github/workflows/rfid-cloud-phase1.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'test: enable Phase 1 cloud PoC'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      bundle: ${{ steps.build.outputs.bundle }}
+      sha256: ${{ steps.build.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - id: build
+        name: Run tests and create small recovery bundle
+        run: python3 tools/cloud_poc_phase1.py build
+
+  restore:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      BUNDLE_B64: ${{ needs.build.outputs.bundle }}
+      BUNDLE_SHA256: ${{ needs.build.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Restore fixture and rerun tests in fresh runner
+        run: python3 tools/cloud_poc_phase1.py restore
