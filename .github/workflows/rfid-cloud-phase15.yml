@@ -1,0 +1,24 @@
+name: RFID cloud Phase 1.5 restore
+on:
+  push:
+    branches:
+      - poc/cloud-phase15-rfid-20261221
+    paths:
+      - .github/workflows/rfid-cloud-phase15.yml
+
+permissions:
+  contents: read
+
+jobs:
+  restore:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the exact commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Restore synthetic fixture and run existing tests
+        run: python3 tools/cloud_poc_phase15_restore.py
